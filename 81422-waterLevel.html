@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>APCS o711 裝飲料 模擬器</title>
+    <style>
+        body { font-family: sans-serif; line-height: 1.6; max-width: 800px; margin: 20px auto; padding: 20px; background-color: #f4f4f9; }
+        .container { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        h1 { color: #333; border-bottom: 2px solid #ddd; padding-bottom: 10px; }
+        .input-group { margin-bottom: 15px; }
+        label { display: inline-block; width: 150px; font-weight: bold; }
+        input { padding: 5px; width: 200px; border: 1px solid #ccc; border-radius: 4px; }
+        button { background-color: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; }
+        button:hover { background-color: #0056b3; }
+        #result { margin-top: 20px; padding: 15px; border-radius: 4px; display: none; }
+        .success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .visualization { margin-top: 20px; display: flex; flex-direction: column-reverse; align-items: center; }
+        .cup-part { border: 2px solid #333; border-top: none; position: relative; transition: all 0.5s; background: #eee; }
+        .water { position: absolute; bottom: 0; left: 0; right: 0; background-color: rgba(0, 123, 255, 0.6); transition: height 0.5s; }
+        .info { font-size: 0.9em; color: #666; margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>APCS o711 裝飲料 模擬器</h1>
+    <p class="info">根據題目設定：杯子由兩個長方體組成。當水杯滿時，水位不再上升 [1]。</p>
+
+    <div class="input-group">
+        <label>倒入次數 (n):</label>
+        <input type="number" id="n" value="3" min="1" max="10">
+    </div>
+    <div class="input-group">
+        <label>下層尺寸 (w1, h1):</label>
+        <input type="number" id="w1" placeholder="w1 (底寬)" value="5">
+        <input type="number" id="h1" placeholder="h1 (高度)" value="10">
+    </div>
+    <div class="input-group">
+        <label>上層尺寸 (w2, h2):</label>
+        <input type="number" id="w2" placeholder="w2 (底寬)" value="2">
+        <input type="number" id="h2" placeholder="h2 (高度)" value="10">
+    </div>
+    <div class="input-group">
+        <label>每次倒入容量:</label>
+        <input type="text" id="volumes" placeholder="例如: 100, 150, 20" value="100, 150, 20">
+        <div class="info">以逗號隔開共 n 個整數</div>
+    </div>
+
+    <button onclick="calculate()">開始計算與模擬</button>
+
+    <div id="result"></div>
+
+    <div class="visualization" id="visual-cup">
+        <!-- 下層杯子 -->
+        <div id="part1" class="cup-part">
+            <div id="water1" class="water"></div>
+        </div>
+        <!-- 上層杯子 -->
+        <div id="part2" class="cup-part">
+            <div id="water2" class="water"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+function calculate() {
+    const n = parseInt(document.getElementById('n').value);
+    const w1 = parseInt(document.getElementById('w1').value);
+    const h1 = parseInt(document.getElementById('h1').value);
+    const w2 = parseInt(document.getElementById('w2').value);
+    const h2 = parseInt(document.getElementById('h2').value);
+    const volInput = document.getElementById('volumes').value.split(',').map(v => parseInt(v.trim()));
+
+    if (volInput.length < n) {
+        alert("輸入的容量數量少於 n 次！");
+        return;
+    }
+
+    const area1 = w1 * w1;
+    const area2 = w2 * w2;
+    const cap1 = area1 * h1;
+    const cap2 = area2 * h2;
+    const totalCap = cap1 + cap2;
+
+    let currentTotalVolume = 0;
+    let currentHeight = 0;
+    let maxIncrement = 0;
+    let stepDetails = "";
+
+    // 更新視覺化容器大小 (比例縮小以便顯示)
+    const scale = 15;
+    const p1 = document.getElementById('part1');
+    const p2 = document.getElementById('part2');
+    p1.style.width = (w1 * scale) + "px";
+    p1.style.height = (h1 * scale) + "px";
+    p2.style.width = (w2 * scale) + "px";
+    p2.style.height = (h2 * scale) + "px";
+
+    for (let i = 0; i < n; i++) {
+        const v = volInput[i];
+        const prevHeight = currentHeight;
+        
+        currentTotalVolume += v;
+        if (currentTotalVolume > totalCap) currentTotalVolume = totalCap;
+
+        // 計算新高度
+        let newHeight = 0;
+        if (currentTotalVolume <= cap1) {
+            newHeight = currentTotalVolume / area1;
+        } else {
+            newHeight = h1 + (currentTotalVolume - cap1) / area2;
+        }
+
+        const increment = newHeight - prevHeight;
+        if (increment > maxIncrement) maxIncrement = increment;
+
+        currentHeight = newHeight;
+        stepDetails += `第 ${i+1} 次：倒入 ${v}，水位從 ${prevHeight.toFixed(0)} 升至 ${newHeight.toFixed(0)} (上升 ${increment.toFixed(0)} cm)<br>`;
+    }
+
+    // 更新結果顯示
+    const resDiv = document.getElementById('result');
+    resDiv.style.display = "block";
+    resDiv.className = "success";
+    resDiv.innerHTML = `<strong>最大水位上升量：${maxIncrement.toFixed(0)} cm</strong><br><br>${stepDetails}`;
+
+    // 更新水位視覺效果
+    const w1_el = document.getElementById('water1');
+    const w2_el = document.getElementById('water2');
+    
+    if (currentHeight <= h1) {
+        w1_el.style.height = (currentHeight * scale) + "px";
+        w2_el.style.height = "0px";
+    } else {
+        w1_el.style.height = (h1 * scale) + "px";
+        w2_el.style.height = ((currentHeight - h1) * scale) + "px";
+    }
+}
+</script>
+
+</body>
+</html>
